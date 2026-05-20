@@ -22,12 +22,17 @@ app.use(express.json());
 
 
 // ── EMAIL TRANSPORTER ──
-// This is what actually sends the emails, using your Gmail account
+// This is what actually sends the emails, using your Office 365 account
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.office365.com",   // Microsoft's outgoing mail server
+  port: 587,                     // the standard secure port for Office 365
+  secure: false,                 // Office 365 uses STARTTLS, not SSL, so this must be false
   auth: {
-    user: process.env.EMAIL_USER,  // your Gmail address
-    pass: process.env.EMAIL_PASS   // your Gmail App Password (not your normal password)
+    user: process.env.EMAIL_USER,  // your Office 365 email address
+    pass: process.env.EMAIL_PASS   // your Office 365 password
+  },
+  tls: {
+    ciphers: "SSLv3"             // required for Office 365 to accept the connection
   }
 });
 
@@ -52,7 +57,7 @@ app.post("/contact", async (req, res) => {
   try {
     await transporter.sendMail({
       from: process.env.EMAIL_USER,
-      to:   process.env.EMAIL_USER,        // sends to yourself
+      to:   "info@geniustech.co.uk",
       replyTo: email,                       // so you can reply directly to the sender
       subject: `New Contact Message: ${subject || "No subject"}`,
       html: `
@@ -86,7 +91,7 @@ app.post("/demo", async (req, res) => {
   try {
     await transporter.sendMail({
       from: process.env.EMAIL_USER,
-      to:   process.env.EMAIL_USER,
+      to:   "info@geniustech.co.uk",
       replyTo: email,
       subject: `New Demo Request from ${company || name}`,
       html: `
@@ -120,7 +125,7 @@ app.post("/newsletter", async (req, res) => {
   try {
     await transporter.sendMail({
       from: process.env.EMAIL_USER,
-      to:   process.env.EMAIL_USER,
+      to:   "info@geniustech.co.uk",
       subject: `New Newsletter Signup`,
       html: `
         <h2>New Newsletter Subscriber</h2>
