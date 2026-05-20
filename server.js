@@ -1,0 +1,144 @@
+// ─────────────────────────────────────────
+//  Genius Portals – Email Backend
+//  Handles: contact form, demo requests,
+//           and newsletter signups
+// ─────────────────────────────────────────
+
+require("dotenv").config();
+const express    = require("express");
+const nodemailer = require("nodemailer");
+const cors       = require("cors");
+
+const app  = express();
+const PORT = process.env.PORT || 3000;
+
+// ── MIDDLEWARE ──
+// Allows your frontend website to talk to this backend
+app.use(cors({
+  origin: process.env.FRONTEND_URL || "*"
+}));
+// Allows the server to read JSON data sent from forms
+app.use(express.json());
+
+
+// ── EMAIL TRANSPORTER ──
+// This is what actually sends the emails, using your Gmail account
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,  // your Gmail address
+    pass: process.env.EMAIL_PASS   // your Gmail App Password (not your normal password)
+  }
+});
+
+
+// ── HEALTH CHECK ──
+// Visit your backend URL in the browser to confirm it's running
+app.get("/", (req, res) => {
+  res.send("Genius Portals backend is running.");
+});
+
+
+// ── CONTACT FORM ──
+// Called when someone submits the contact form on contact.html
+app.post("/contact", async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  // Make sure the required fields are filled in
+  if (!name || !email || !message) {
+    return res.status(400).json({ error: "Name, email, and message are required." });
+  }
+
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to:   process.env.EMAIL_USER,        // sends to yourself
+      replyTo: email,                       // so you can reply directly to the sender
+      subject: `New Contact Message: ${subject || "No subject"}`,
+      html: `
+        <h2>New Contact Form Submission</h2>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Subject:</strong> ${subject || "Not provided"}</p>
+        <p><strong>Message:</strong></p>
+        <p>${message}</p>
+      `
+    });
+
+    res.json({ success: true, message: "Message sent successfully." });
+
+  } catch (error) {
+    console.error("Contact form error:", error);
+    res.status(500).json({ error: "Failed to send email. Please try again." });
+  }
+});
+
+
+// ── DEMO REQUEST FORM ──
+// Called when someone fills in the demo booking form on demo.html
+app.post("/demo", async (req, res) => {
+  const { name, company, email, phone, portalType } = req.body;
+
+  if (!name || !email) {
+    return res.status(400).json({ error: "Name and email are required." });
+  }
+
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to:   process.env.EMAIL_USER,
+      replyTo: email,
+      subject: `New Demo Request from ${company || name}`,
+      html: `
+        <h2>New Demo Request</h2>
+        <p><strong>Name:</strong> ${name}</p>
+        <p><strong>Company:</strong> ${company || "Not provided"}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Phone:</strong> ${phone || "Not provided"}</p>
+        <p><strong>Portal Type Interested In:</strong> ${portalType || "Not specified"}</p>
+      `
+    });
+
+    res.json({ success: true, message: "Demo request sent successfully." });
+
+  } catch (error) {
+    console.error("Demo form error:", error);
+    res.status(500).json({ error: "Failed to send email. Please try again." });
+  }
+});
+
+
+// ── NEWSLETTER SIGNUP ──
+// Called when someone subscribes via the popup
+app.post("/newsletter", async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: "Email address is required." });
+  }
+
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      to:   process.env.EMAIL_USER,
+      subject: `New Newsletter Signup`,
+      html: `
+        <h2>New Newsletter Subscriber</h2>
+        <p><strong>Email:</strong> ${email}</p>
+        <p>This person signed up via the popup on the Genius Portals website.</p>
+      `
+    });
+
+    res.json({ success: true, message: "Subscribed successfully." });
+
+  } catch (error) {
+    console.error("Newsletter error:", error);
+    res.status(500).json({ error: "Failed to subscribe. Please try again." });
+  }
+});
+
+
+// ── START SERVER ──
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
