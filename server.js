@@ -113,10 +113,9 @@ app.post("/demo", async (req, res) => {
 });
 
 
-// ── NEWSLETTER SIGNUP ──
-// Called when someone subscribes via the popup
+// ── CALL BACK REQUEST (popup) ──
 app.post("/newsletter", async (req, res) => {
-  const { email } = req.body;
+  const { email, phone } = req.body;
 
   if (!email) {
     return res.status(400).json({ error: "Email address is required." });
@@ -126,19 +125,20 @@ app.post("/newsletter", async (req, res) => {
     await transporter.sendMail({
       from: process.env.EMAIL_USER,
       to:   "info@geniustech.co.uk",
-      subject: `New Newsletter Signup`,
+      subject: `New Call Back Request`,
       html: `
-        <h2>New Newsletter Subscriber</h2>
+        <h2>New Call Back Request</h2>
         <p><strong>Email:</strong> ${email}</p>
-        <p>This person signed up via the popup on the Genius Portals website.</p>
+        <p><strong>Phone:</strong> ${phone || "Not provided"}</p>
+        <p>This person requested a call back via the popup on the DashSpace website.</p>
       `
     });
 
-    res.json({ success: true, message: "Subscribed successfully." });
+    res.json({ success: true, message: "Request sent successfully." });
 
   } catch (error) {
-    console.error("Newsletter error:", error);
-    res.status(500).json({ error: "Failed to subscribe. Please try again." });
+    console.error("Call back request error:", error);
+    res.status(500).json({ error: "Failed to send. Please try again." });
   }
 });
 
